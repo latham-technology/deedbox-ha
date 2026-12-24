@@ -1,0 +1,127 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Deedbox",
+        "description": "Open [Deedbox's integration settings]({integrations_url}) and choose **Connect Home Assistant** to make a token.",
+        "data": {
+          "token": "Token",
+          "analytics": "Share anonymous usage with Deedbox"
+        },
+        "data_description": {
+          "token": "Deedbox shows it once, when you make it.",
+          "analytics": "Helps us improve the integration. No personal or home information is shared. [Privacy policy]({privacy_url})"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Deedbox needs a new token",
+        "description": "Deedbox refused the token for {name}. It may have been revoked. Open [Deedbox's integration settings]({integrations_url}) and choose **Connect Home Assistant** to make a new one.",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "Deedbox shows it once, when you make it."
+        }
+      },
+      "reconfigure": {
+        "title": "Replace the Deedbox token",
+        "description": "Open [Deedbox's integration settings]({integrations_url}) and choose **Connect Home Assistant** to make a new token for the same household.",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "Deedbox shows it once, when you make it."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Couldn't reach Deedbox. Check your internet connection, then try again.",
+      "forbidden": "Deedbox doesn't allow this token to connect Home Assistant. Use the link above to make one with Connect Home Assistant, and check that your plan includes Home Assistant.",
+      "invalid_auth": "Deedbox didn't recognize this token. Copy it again, or make a new one.",
+      "invalid_response": "Deedbox sent an answer this integration doesn't understand. Check for an update to the integration.",
+      "unknown": "Something unexpected went wrong. The Home Assistant log has the details."
+    },
+    "abort": {
+      "already_configured": "This household is already connected.",
+      "reauth_successful": "Deedbox is connected again.",
+      "reconfigure_successful": "The Deedbox token was replaced.",
+      "wrong_household": "That token belongs to a different household. To add that one too, use Add integration."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Deedbox options",
+        "data": {
+          "analytics": "Share anonymous usage with Deedbox"
+        },
+        "data_description": {
+          "analytics": "Helps us improve the integration. No personal or home information is shared. [Privacy policy]({privacy_url})"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "overdue_tasks": {
+        "name": "Overdue tasks",
+        "unit_of_measurement": "tasks"
+      },
+      "tasks_due_soon": {
+        "name": "Tasks due soon",
+        "unit_of_measurement": "tasks"
+      },
+      "next_task": {
+        "name": "Next task",
+        "state_attributes": {
+          "due_on": { "name": "Due" },
+          "overdue": { "name": "Overdue" },
+          "property": { "name": "Home" }
+        }
+      },
+      "next_property_tax": {
+        "name": "Next property tax",
+        "state_attributes": {
+          "label": { "name": "Bill" },
+          "amount": { "name": "Amount" },
+          "delinquent_after": { "name": "Delinquent after" }
+        }
+      },
+      "usage": {
+        "state_attributes": {
+          "used": { "name": "Used" },
+          "interval": { "name": "Interval" },
+          "unit": { "name": "Unit" },
+          "due": { "name": "Due" },
+          "property": { "name": "Home" }
+        }
+      }
+    },
+    "todo": {
+      "tasks": {
+        "name": "Tasks"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": { "message": "Couldn't reach Deedbox." },
+    "edit_in_deedbox": { "message": "Tasks can only be checked off here. Change anything else in Deedbox." },
+    "forbidden": { "message": "Deedbox doesn't allow this token to do that. Check that your plan includes Home Assistant." },
+    "invalid_auth": { "message": "Deedbox refused the token." },
+    "invalid_response": { "message": "Deedbox sent an answer this integration doesn't understand. Check for an update to the integration." },
+    "not_a_usage_sensor": { "message": "Choose the sensor of a usage-based task. The other Deedbox sensors don't take readings." },
+    "task_changed": { "message": "That task was completed, rescheduled or deleted in Deedbox. The list has been refreshed." }
+  },
+  "services": {
+    "record_usage": {
+      "name": "Record usage",
+      "description": "Adds usage since the last reading, such as hours an air conditioner ran, to a usage-based task.",
+      "fields": {
+        "amount": {
+          "name": "Amount",
+          "description": "How much to add, in the task's own unit. This is the amount since the last reading, not a running total."
+        }
+      }
+    }
+  }
+}

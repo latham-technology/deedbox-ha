@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "sensor": {
+      "overdue_tasks": { "default": "mdi:wrench-clock" },
+      "tasks_due_soon": { "default": "mdi:calendar-clock" },
+      "next_task": { "default": "mdi:hammer-wrench" },
+      "next_property_tax": { "default": "mdi:home-city" },
+      "usage": { "default": "mdi:gauge" }
+    },
+    "todo": {
+      "tasks": { "default": "mdi:clipboard-check-outline" }
+    }
+  },
+  "services": {
+    "record_usage": { "service": "mdi:gauge" }
+  }
+}

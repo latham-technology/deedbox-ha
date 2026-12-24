@@ -1,0 +1,11 @@
+{
+  "domain": "deedbox",
+  "name": "Deedbox",
+  "codeowners": ["@notafunction"],
+  "config_flow": true,
+  "documentation": "https://github.com/latham-technology/deedbox-ha",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/latham-technology/deedbox-ha/issues",
+  "version": "0.1.0"
+}

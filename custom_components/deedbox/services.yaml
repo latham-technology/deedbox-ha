@@ -1,0 +1,15 @@
+record_usage:
+  target:
+    entity:
+      integration: deedbox
+      domain: sensor
+  fields:
+    amount:
+      required: true
+      example: 6.5
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+          mode: box

@@ -1,0 +1,45 @@
+# Sorts what's on main since the last release into a draft release, by each change's prefix.
+name-template: "$RESOLVED_VERSION"
+tag-template: "$RESOLVED_VERSION"
+include-commits: true
+sort-direction: ascending
+category-template: "### $TITLE"
+# Full links, since Home Assistant shows these notes too and doesn't link @names or #numbers.
+pr-template: "* $CHANGE_TITLE [@$CHANGE_AUTHOR]($CHANGE_AUTHOR_URL) ([#$PR_NUMBER]($PR_URL))"
+commit-template: "* $CHANGE_TITLE [@$CHANGE_AUTHOR]($CHANGE_AUTHOR_URL) ([$COMMIT_SHA_SHORT]($COMMIT_URL))"
+
+categories:
+  # The commit that only sets the version.
+  - type: pre-exclude
+    when:
+      conventional:
+        type: chore
+        scope: release
+  - title: "🚨 Breaking changes"
+    semver-increment: major
+    exclusive: true
+    when:
+      conventional:
+        breaking: true
+  - title: "✨ New features"
+    semver-increment: minor
+    when:
+      conventional:
+        type: feat
+  - title: "🐛 Bug fixes"
+    when:
+      conventional:
+        type: fix
+  - title: "🚀 Enhancements"
+    when:
+      conventional:
+        types: [enhancement, refactor, perf, test]
+  # Everything else, including changes without a prefix.
+  - title: "🧰 Maintenance"
+  - title: "📚 Documentation"
+    when:
+      conventional:
+        type: docs
+
+template: |
+  $CHANGES
