@@ -19,3 +19,6 @@ CONF_ANALYTICS_ID = "analytics_id"
 
 ATTR_AMOUNT = "amount"
 SERVICE_RECORD_USAGE = "record_usage"
+
+# Starts the key of a usage-based task's sensor, before the task's id.
+USAGE_KEY = "usage_"

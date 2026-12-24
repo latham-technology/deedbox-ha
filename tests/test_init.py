@@ -17,7 +17,11 @@ from custom_components.deedbox.const import DOMAIN, UPDATE_INTERVAL
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import CONF_TOKEN, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+)
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .conftest import API, FILTER_ID, GUTTERS_ID, SUMMARY, TASKS, Serve
@@ -393,6 +397,62 @@ async def test_recording_usage_on_another_sensor(
             {"entity_id": "sensor.latham_home_next_task", "amount": 1},
             blocking=True,
         )
+
+
+async def test_recording_usage_after_a_failed_poll(
+    hass: HomeAssistant,
+    connected: MockConfigEntry,
+    serve: Serve,
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """A reading is sent though the sensor is unavailable, not silently dropped."""
+    serve(status=503)
+    await poll(hass, freezer)
+    assert hass.states.get(FILTER_SENSOR).state == STATE_UNAVAILABLE
+
+    aioclient_mock.post(f"{API}/usage", json={})
+    await hass.services.async_call(
+        DOMAIN,
+        "record_usage",
+        {"entity_id": FILTER_SENSOR, "amount": 6.5},
+        blocking=True,
+    )
+    assert posts(aioclient_mock) == [
+        (f"{API}/usage", {"task_id": FILTER_ID, "amount": 6.5})
+    ]
+
+
+async def test_recording_usage_while_unloaded(
+    hass: HomeAssistant, connected: MockConfigEntry
+) -> None:
+    """A household that isn't connected says so."""
+    assert await hass.config_entries.async_unload(connected.entry_id)
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(
+            DOMAIN,
+            "record_usage",
+            {"entity_id": FILTER_SENSOR, "amount": 1},
+            blocking=True,
+        )
+    assert err.value.translation_key == "cannot_connect"
+
+
+async def test_recording_usage_needs_permission(
+    hass: HomeAssistant, connected: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Someone who can't control the sensor can't send readings to it."""
+    user = MockUser().add_to_hass(hass)
+    user.mock_policy({"entities": {"entity_ids": {FILTER_SENSOR: {"read": True}}}})
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN,
+            "record_usage",
+            {"entity_id": FILTER_SENSOR, "amount": 1},
+            blocking=True,
+            context=Context(user_id=user.id),
+        )
+    assert not posts(aioclient_mock)
 
 
 async def test_an_action_with_a_refused_token(

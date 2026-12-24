@@ -58,7 +58,7 @@ automation:
           amount: "{{ states('sensor.furnace_hours_today') | float(0) }}"
 ```
 
-A reading of 0 is ignored.
+A reading of 0 is ignored. If Deedbox can't be reached, the action fails with an error and the reading isn't saved for later.
 
 ## Anonymous usage
 

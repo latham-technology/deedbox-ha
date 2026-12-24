@@ -13,18 +13,15 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import MAX_LENGTH_STATE_STATE, PERCENTAGE, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .const import DOMAIN
+from .const import USAGE_KEY
 from .coordinator import DeedboxConfigEntry, DeedboxCoordinator
 from .entity import DeedboxEntity
 
 PARALLEL_UPDATES = 1
-
-USAGE_KEY = "usage_"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -145,12 +142,6 @@ class DeedboxSensor(DeedboxEntity, SensorEntity):
             return None
         return {key: section.get(key) for key in self.entity_description.attributes}
 
-    async def async_record_usage(self, amount: float) -> None:
-        """Refuse a reading: only a usage-based task's sensor takes one."""
-        raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="not_a_usage_sensor"
-        )
-
 
 class DeedboxUsageSensor(DeedboxEntity, SensorEntity):
     """How much of a usage-based task's interval is used up."""
@@ -198,8 +189,3 @@ class DeedboxUsageSensor(DeedboxEntity, SensorEntity):
             key: self._task.get(key)
             for key in ("used", "interval", "unit", "due", "property")
         }
-
-    async def async_record_usage(self, amount: float) -> None:
-        """Send usage since the last reading. Nothing to add is fine, and sends nothing."""
-        if amount > 0:
-            await self.coordinator.async_record_usage(self._task_id, amount)
