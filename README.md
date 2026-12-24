@@ -107,5 +107,5 @@ An `!` before the colon, as in `feat!:`, puts it under 🚨 Breaking changes. Ho
 To release:
 
 1. Set `version` in `manifest.json` to the draft's version and push it as `chore(release): 0.2.0`, which stays out of the notes.
-2. Wait for the Validate and Release Drafter workflows to pass.
+2. Wait for the Validate, Tests and Release Drafter workflows to pass.
 3. Publish the draft. Its tag has to match `manifest.json`.
