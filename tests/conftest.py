@@ -16,6 +16,7 @@ API = f"{BASE_URL}/api/home-assistant"
 HOUSEHOLD_ID = "01k9zq2b7x000000000000000h"
 FILTER_ID = "01k9zq2b7x000000000000000f"
 GUTTERS_ID = "01k9zq2b7x000000000000000g"
+HOME_ID = "01k9zq2b7x000000000000000p"
 
 SUMMARY: dict[str, Any] = {
     "household_id": HOUSEHOLD_ID,
@@ -45,6 +46,21 @@ SUMMARY: dict[str, Any] = {
         "due_on": "2027-02-01",
         "delinquent_after": "2027-04-10",
         "amount": 2412.5,
+    },
+    "properties": {
+        HOME_ID: {
+            "name": "Main house",
+            "estimated_value": {
+                "amount": 512500,
+                "as_of": "2026-12-01",
+                "source": "RentCast estimate",
+                "note": "An automated estimate, not an appraisal.",
+            },
+            "adjusted_basis": {
+                "amount": 423000.5,
+                "note": "An estimate to bring to a CPA, not tax advice.",
+            },
+        }
     },
 }
 TASKS: list[dict[str, Any]] = [

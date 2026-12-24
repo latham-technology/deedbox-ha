@@ -5,7 +5,9 @@
       "tasks_due_soon": { "default": "mdi:calendar-clock" },
       "next_task": { "default": "mdi:hammer-wrench" },
       "next_property_tax": { "default": "mdi:home-city" },
-      "usage": { "default": "mdi:gauge" }
+      "usage": { "default": "mdi:gauge" },
+      "estimated_value": { "default": "mdi:home-analytics" },
+      "adjusted_basis": { "default": "mdi:home-plus" }
     },
     "todo": {
       "tasks": { "default": "mdi:clipboard-check-outline" }

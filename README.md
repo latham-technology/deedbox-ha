@@ -30,9 +30,15 @@ Each household is a device named after it, and its entities start with that name
 | `sensor.maple_street_next_task` | The next task, with its due date and home |
 | `sensor.maple_street_next_property_tax` | When the next unpaid property tax bill is due, with its amount |
 | One sensor per usage-based task | How much of its interval is used, in percent |
+| `sensor.maple_street_main_house_estimated_value` | The latest value of the home called Main house, with its date and source |
+| `sensor.maple_street_main_house_adjusted_basis` | That home's adjusted cost basis |
 | `todo.maple_street_tasks` | Tasks that are overdue, due within 30 days, or used up |
 
 Check a task off the to-do list and Deedbox logs it as done today and schedules the next one. The history shows who did it as "Home Assistant User", with your Home Assistant name in brackets; automations have no name to show. Add, rename or reschedule tasks in Deedbox.
+
+Every home in the household gets its own estimated value and adjusted basis, in US dollars and with history, matching your Deedbox dashboard. Estimated value stays unknown until Deedbox has one. A value estimate is not an appraisal, and adjusted basis is an estimate to bring to a CPA, not tax advice.
+
+Anyone who can sign in to your Home Assistant can see these amounts. To leave them out, open the sensor's settings and turn off **Enabled**.
 
 ## More than one household
 

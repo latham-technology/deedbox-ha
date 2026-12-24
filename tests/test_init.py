@@ -24,10 +24,12 @@ from homeassistant.exceptions import (
 )
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from .conftest import API, FILTER_ID, GUTTERS_ID, SUMMARY, TASKS, Serve
+from .conftest import API, FILTER_ID, GUTTERS_ID, HOME_ID, SUMMARY, TASKS, Serve
 
 FILTER_SENSOR = "sensor.latham_home_replace_hvac_filter"
 TODO = "todo.latham_home_tasks"
+VALUE = "sensor.latham_home_main_house_estimated_value"
+BASIS = "sensor.latham_home_main_house_adjusted_basis"
 
 
 async def poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
@@ -134,6 +136,74 @@ async def test_entities(hass: HomeAssistant, connected: MockConfigEntry) -> None
     assert usage.attributes["used"] == 150
 
 
+async def test_value_and_basis(hass: HomeAssistant, connected: MockConfigEntry) -> None:
+    """Each home has its two amounts, with Deedbox's note on them."""
+    value = hass.states.get(VALUE)
+    assert value.state == "512500"
+    assert value.attributes["unit_of_measurement"] == "USD"
+    assert value.attributes["device_class"] == "monetary"
+    assert value.attributes["as_of"] == "2026-12-01"
+    assert value.attributes["source"] == "RentCast estimate"
+    assert value.attributes["attribution"] == "An automated estimate, not an appraisal."
+
+    basis = hass.states.get(BASIS)
+    assert basis.state == "423000.5"
+    assert (
+        basis.attributes["attribution"]
+        == "An estimate to bring to a CPA, not tax advice."
+    )
+
+
+async def test_homes_come_and_go(
+    hass: HomeAssistant,
+    connected: MockConfigEntry,
+    serve: Serve,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A renamed home keeps its sensors, a new one gets them, a deleted one loses them."""
+    changed = deepcopy(SUMMARY)
+    changed["properties"][HOME_ID]["name"] = "Old house"
+    changed["properties"]["cabin"] = {
+        "name": "Cabin",
+        "estimated_value": None,
+        "adjusted_basis": {"amount": 90000, "note": None},
+    }
+    serve(summary=changed)
+    await poll(hass, freezer)
+    assert (
+        hass.states.get(VALUE).attributes["friendly_name"]
+        == "Latham home Old house estimated value"
+    )
+    cabin = hass.states.get("sensor.latham_home_cabin_estimated_value")
+    assert cabin.state == STATE_UNKNOWN
+    assert hass.states.get("sensor.latham_home_cabin_adjusted_basis").state == "90000"
+
+    del changed["properties"][HOME_ID]
+    serve(summary=changed)
+    await poll(hass, freezer)
+    registry = er.async_get(hass)
+    assert registry.async_get(VALUE) is None
+    assert registry.async_get(BASIS) is None
+    assert hass.states.get("sensor.latham_home_cabin_adjusted_basis") is not None
+    assert hass.states.get(FILTER_SENSOR).state == "50"
+
+
+async def test_a_summary_without_homes_keeps_their_sensors(
+    hass: HomeAssistant,
+    connected: MockConfigEntry,
+    serve: Serve,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Deedbox not sending the section isn't the homes being deleted."""
+    serve(summary={k: v for k, v in SUMMARY.items() if k != "properties"})
+    await poll(hass, freezer)
+    assert hass.states.get(VALUE).state == STATE_UNAVAILABLE
+
+    serve()
+    await poll(hass, freezer)
+    assert hass.states.get(VALUE).state == "512500"
+
+
 async def test_nothing_due(
     hass: HomeAssistant, entry: MockConfigEntry, serve: Serve
 ) -> None:
@@ -144,6 +214,7 @@ async def test_nothing_due(
             "next_task": None,
             "next_tax_installment": None,
             "usage_tasks": [],
+            "properties": [],
         },
         tasks=[],
     )

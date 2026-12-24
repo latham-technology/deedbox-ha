@@ -1,4 +1,4 @@
-"""Sensors for what's due, and how far along each usage-based task is."""
+"""Sensors for what's due, each usage-based task, and each home's value and basis."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,7 +17,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .const import USAGE_KEY
+from .const import BASIS_KEY, CURRENCY, USAGE_KEY, VALUE_KEY
 from .coordinator import DeedboxConfigEntry, DeedboxCoordinator
 from .entity import DeedboxEntity
 
@@ -80,22 +80,44 @@ async def async_setup_entry(
     entry: DeedboxConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the fixed sensors, and one per usage-based task as they come and go."""
+    """Add the fixed sensors, and those for each usage-based task and home."""
     coordinator = entry.runtime_data
-    registry = er.async_get(hass)
-    prefix = f"{entry.unique_id}_{USAGE_KEY}"
-    known: set[str] = set()
 
     async_add_entities(
         DeedboxSensor(coordinator, description) for description in SENSORS
     )
+    for section, key, sensor in (
+        ("usage_tasks", USAGE_KEY, DeedboxUsageSensor),
+        ("properties", VALUE_KEY, DeedboxValueSensor),
+        ("properties", BASIS_KEY, DeedboxBasisSensor),
+    ):
+        _keep_in_step(hass, entry, async_add_entities, section, key, sensor)
+
+
+def _keep_in_step(
+    hass: HomeAssistant,
+    entry: DeedboxConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    section: str,
+    key: str,
+    sensor: Callable[[DeedboxCoordinator, str], SensorEntity],
+) -> None:
+    """Give each record in a section of the summary a sensor, as records come and go."""
+    coordinator = entry.runtime_data
+    registry = er.async_get(hass)
+    prefix = f"{entry.unique_id}_{key}"
+    known: set[str] = set()
 
     @callback
-    def sync_usage_tasks() -> None:
-        current = set(coordinator.data.summary.get("usage_tasks") or {})
+    def sync() -> None:
+        records = coordinator.data.summary.get(section)
+        # Not sent at all is no sign that the records are gone.
+        if records is None:
+            return
+        current = set(records)
         if new := current - known:
             async_add_entities(
-                DeedboxUsageSensor(coordinator, task_id) for task_id in sorted(new)
+                sensor(coordinator, record_id) for record_id in sorted(new)
             )
         known.clear()
         known.update(current)
@@ -109,8 +131,8 @@ async def async_setup_entry(
             ):
                 registry.async_remove(registered.entity_id)
 
-    sync_usage_tasks()
-    entry.async_on_unload(coordinator.async_add_listener(sync_usage_tasks))
+    sync()
+    entry.async_on_unload(coordinator.async_add_listener(sync))
 
 
 class DeedboxSensor(DeedboxEntity, SensorEntity):
@@ -189,3 +211,86 @@ class DeedboxUsageSensor(DeedboxEntity, SensorEntity):
             key: self._task.get(key)
             for key in ("used", "interval", "unit", "due", "property")
         }
+
+
+class DeedboxHomeSensor(DeedboxEntity, SensorEntity):
+    """One of a home's amounts."""
+
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_native_unit_of_measurement = CURRENCY
+    # The only class Home Assistant allows for money. It keeps long-term history.
+    _attr_state_class = SensorStateClass.TOTAL
+    _attr_suggested_display_precision = 0
+    # Which of the home's figures this is.
+    _figure_key: str
+
+    def __init__(self, coordinator: DeedboxCoordinator, key: str, home_id: str) -> None:
+        """Set up the sensor."""
+        super().__init__(coordinator, f"{key}{home_id}")
+        self._home_id = home_id
+        self._attr_translation_placeholders = {"home": self._home["name"]}
+
+    @property
+    def _home(self) -> dict[str, Any]:
+        return (self.coordinator.data.summary.get("properties") or {}).get(
+            self._home_id, {}
+        )
+
+    @property
+    def _figure(self) -> dict[str, Any]:
+        return self._home.get(self._figure_key) or {}
+
+    @callback
+    @override
+    def _handle_coordinator_update(self) -> None:
+        if self._home:
+            self._attr_translation_placeholders = {"home": self._home["name"]}
+            # Home Assistant caches the name, and new placeholders alone don't clear it.
+            self.__dict__.pop("name", None)
+        super()._handle_coordinator_update()
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return whether the home is still there."""
+        return super().available and bool(self._home)
+
+    @property
+    @override
+    def native_value(self) -> float | None:
+        """Return the amount."""
+        return self._figure.get("amount")
+
+    @property
+    @override
+    def attribution(self) -> str | None:
+        """Return Deedbox's note on the figure, such as that it isn't an appraisal."""
+        return self._figure.get("note")
+
+
+class DeedboxValueSensor(DeedboxHomeSensor):
+    """What a home is worth, by the latest estimate or appraisal."""
+
+    _attr_translation_key = "estimated_value"
+    _figure_key = "estimated_value"
+
+    def __init__(self, coordinator: DeedboxCoordinator, home_id: str) -> None:
+        """Set up the sensor."""
+        super().__init__(coordinator, VALUE_KEY, home_id)
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return where the value comes from."""
+        return {key: self._figure.get(key) for key in ("as_of", "source")}
+
+
+class DeedboxBasisSensor(DeedboxHomeSensor):
+    """A home's adjusted cost basis."""
+
+    _attr_translation_key = "adjusted_basis"
+    _figure_key = "adjusted_basis"
+
+    def __init__(self, coordinator: DeedboxCoordinator, home_id: str) -> None:
+        """Set up the sensor."""
+        super().__init__(coordinator, BASIS_KEY, home_id)

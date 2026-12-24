@@ -95,6 +95,16 @@
           "due": { "name": "Due" },
           "property": { "name": "Home" }
         }
+      },
+      "estimated_value": {
+        "name": "{home} estimated value",
+        "state_attributes": {
+          "as_of": { "name": "As of" },
+          "source": { "name": "Source" }
+        }
+      },
+      "adjusted_basis": {
+        "name": "{home} adjusted basis"
       }
     },
     "todo": {

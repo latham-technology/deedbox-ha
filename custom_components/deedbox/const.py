@@ -22,3 +22,10 @@ SERVICE_RECORD_USAGE = "record_usage"
 
 # Starts the key of a usage-based task's sensor, before the task's id.
 USAGE_KEY = "usage_"
+
+# The same for a home's sensors, before the home's id.
+VALUE_KEY = "estimated_value_"
+BASIS_KEY = "adjusted_basis_"
+
+# Deedbox covers homes in the US.
+CURRENCY = "USD"
